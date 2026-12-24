@@ -152,17 +152,10 @@ elif [[ $COMMAND == 'setup' || $COMMAND == 'install' ]]; then
   echo
   cat "$RESOURCES_DIR/COMMANDS.txt"
 elif [[ $COMMAND == 'update' ]]; then
-  "$SCRIPTS_DIR/configure/update-check.sh"
-elif [[ $COMMAND == 'download' ]]; then
-  "$SCRIPTS_DIR/configure/download.sh"
+  echo "Installed version: ${VERSION}"
+  echo "To update, run \"git pull\" in your langston-cli clone, then \"bin/langston install\" from it."
 elif [[ $COMMAND == 'login' || $COMMAND == 'auth' ]]; then
   "$SCRIPTS_DIR/configure/auth.sh" $PROGRAM
-elif [[ $COMMAND == 'fetch' ]]; then
-  echo "Using Fetch..."
-  if [[ $PROGRAM == 'install' || $PROGRAM == 'update' || $PROGRAM == 'download' ]]; then
-    echo "Getting latest version fo fetch"
-    "$SCRIPTS_DIR/fetch/download-fetch.sh"
-  fi
 elif [[ $COMMAND == '' || $COMMAND == 'help' || $COMMAND == '--help' || $COMMAND == '-h' ]]; then
   print_banner
   cat "$RESOURCES_DIR/COMMANDS.txt"

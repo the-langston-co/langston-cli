@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Google sign-in helpers shared by `langston login`, `langston db start` and
-# `langston fetch`. Source this file.
+# Google sign-in helpers shared by `langston login` and `langston db start`.
+# Source this file.
 #
 # One Google sign-in covers everything. The Cloud SQL Auth Proxy logs in to the
 # database as that account, and gcloud and Fetch read Cloud Storage as it.
@@ -74,12 +74,15 @@ google_account() {
 # keeps this separately from google_account, and the two can differ: ask
 # Google who the credentials belong to rather than trusting either file.
 # The token goes to curl on stdin so it never appears in a process list.
+# plutil reads the JSON answer because it ships with macOS (12 or later). It
+# prints its errors to stdout, so its exit status decides what is printed.
 google_credentials_account() {
-  local token
+  local token userinfo email
   token=$(gcloud auth application-default print-access-token 2>/dev/null) || return 1
-  print -r -- "header = \"Authorization: Bearer $token\"" \
-    | curl --silent --max-time 10 --config - 'https://openidconnect.googleapis.com/v1/userinfo' \
-    | jq -r '.email // empty' 2>/dev/null
+  userinfo=$(print -r -- "header = \"Authorization: Bearer $token\"" \
+    | curl --silent --max-time 10 --config - 'https://openidconnect.googleapis.com/v1/userinfo') || return 1
+  email=$(print -r -- "$userinfo" | plutil -extract email raw -o - - 2>/dev/null) || return 1
+  print -r -- "$email"
 }
 
 # Identifies the contents of a credential file without revealing them, so

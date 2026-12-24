@@ -2,8 +2,6 @@
 
 A tool to securely connect to databases in the cloud
 
-To install, choose the file that corresponds to your opereating system
-
 ## Authentication
 
 `start.sh` picks a credential this way:

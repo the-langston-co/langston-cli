@@ -1,7 +1,7 @@
 #!/bin/zsh
 
-#Reload .zshrc file to get new configs added by google cloud
-. "$HOME/.zshrc"
+# Pick up a gcloud that an earlier run added to the PATH through .zshrc.
+[[ -f "$HOME/.zshrc" ]] && . "$HOME/.zshrc"
 
 # Latest versions of GCLOUD can be found [here](https://cloud.google.com/sdk/docs/downloads-versioned-archives).
 GCLOUD_FILENAME=google-cloud-cli-462.0.0-darwin-arm.tar.gz
@@ -26,8 +26,16 @@ fi
 if [ -f "$HOME/Downloads/${GCLOUD_FILENAME}" ] ; then
   echo "Google cloud already downloaded"
 else
-  echo "Downloading gsutil"
-  wget -P "$HOME/Downloads"  "$GCLOUD_URL"
+  echo "Downloading Google Cloud CLI"
+  # Download beside the target and move into place, so an interrupted download
+  # is never mistaken for a finished one on the next run.
+  DOWNLOAD="$HOME/Downloads/${GCLOUD_FILENAME}.download.$$"
+  if ! curl --fail --silent --show-error --location -o "$DOWNLOAD" "$GCLOUD_URL"; then
+    rm -f "$DOWNLOAD"
+    echo "🛑  Download failed: $GCLOUD_URL"
+    exit 1
+  fi
+  mv -f "$DOWNLOAD" "$HOME/Downloads/${GCLOUD_FILENAME}"
 fi
 
 echo "Extracting gcloud archive to home directory"

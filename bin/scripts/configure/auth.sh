@@ -11,7 +11,7 @@ SCRIPT_DIR=${0:A:h}
 source "$SCRIPT_DIR/google-auth.sh"
 
 if ! command -v gcloud >/dev/null 2>&1; then
-  "$SCRIPT_DIR/../fetch/install-gcloud.sh" || exit 1
+  "$SCRIPT_DIR/install-gcloud.sh" || exit 1
   # install-gcloud.sh adds gcloud to the PATH through .zshrc.
   . "$HOME/.zshrc"
 fi
@@ -20,7 +20,7 @@ is_work_account() {
   [[ "$1" == *"@$GOOGLE_ACCOUNT_DOMAIN" ]]
 }
 
-# gcloud keeps two sign-ins: one for its own commands (the Fetch download) and
+# gcloud keeps two sign-ins: one for its own commands (`gcloud storage`) and
 # one for the proxy and Fetch. Both must be the same work account.
 signed_in_as_one_work_account() {
   google_signed_in || return 1
