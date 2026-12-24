@@ -10,10 +10,14 @@
 SCRIPT_DIR=${0:A:h}
 source "$SCRIPT_DIR/google-auth.sh"
 
+# Sourcing google-auth.sh already put an installed gcloud on the PATH.
 if ! command -v gcloud >/dev/null 2>&1; then
   "$SCRIPT_DIR/install-gcloud.sh" || exit 1
-  # install-gcloud.sh adds gcloud to the PATH through .zshrc.
-  . "$HOME/.zshrc"
+  if ! use_installed_gcloud || ! gcloud --version >/dev/null 2>&1; then
+    echo "🛑  The Google Cloud CLI was installed to $GCLOUD_SDK_BIN but does not run."
+    echo "    Run \"$GCLOUD_SDK_BIN/gcloud --version\" in Terminal to see why."
+    exit 1
+  fi
 fi
 
 is_work_account() {

@@ -1,7 +1,14 @@
 #!/bin/zsh
+# Installs the Google Cloud CLI into ~/google-cloud-sdk when this Mac has none.
+# `langston login` runs it.
 
-# Pick up a gcloud that an earlier run added to the PATH through .zshrc.
-[[ -f "$HOME/.zshrc" ]] && . "$HOME/.zshrc"
+SCRIPT_DIR=${0:A:h}
+source "$SCRIPT_DIR/google-auth.sh"
+
+if command -v gcloud >/dev/null 2>&1; then
+  echo "✅  Google Cloud already installed"
+  exit 0
+fi
 
 # Latest versions of GCLOUD can be found [here](https://cloud.google.com/sdk/docs/downloads-versioned-archives).
 GCLOUD_FILENAME=google-cloud-cli-462.0.0-darwin-arm.tar.gz
@@ -14,37 +21,38 @@ else
 fi
 
 GCLOUD_URL="https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/${GCLOUD_FILENAME}"
+DOWNLOAD_DIR="$HOME/Downloads"
+ARCHIVE="$DOWNLOAD_DIR/$GCLOUD_FILENAME"
 
-PATH_TO_GCLOUD=$(command -v gcloud)
-GCLOUD_DIR="$HOME"
-
-if [ -f "${PATH_TO_GCLOUD}" ] ; then
-  echo "✅  Google Cloud already installed"
-  exit 0
-fi
-
-if [ -f "$HOME/Downloads/${GCLOUD_FILENAME}" ] ; then
+if [ -f "$ARCHIVE" ] ; then
   echo "Google cloud already downloaded"
 else
   echo "Downloading Google Cloud CLI"
+  mkdir -p "$DOWNLOAD_DIR" || exit 1
   # Download beside the target and move into place, so an interrupted download
   # is never mistaken for a finished one on the next run.
-  DOWNLOAD="$HOME/Downloads/${GCLOUD_FILENAME}.download.$$"
+  DOWNLOAD="$ARCHIVE.download.$$"
   if ! curl --fail --silent --show-error --location -o "$DOWNLOAD" "$GCLOUD_URL"; then
     rm -f "$DOWNLOAD"
     echo "🛑  Download failed: $GCLOUD_URL"
     exit 1
   fi
-  mv -f "$DOWNLOAD" "$HOME/Downloads/${GCLOUD_FILENAME}"
+  mv -f "$DOWNLOAD" "$ARCHIVE" || exit 1
 fi
 
 echo "Extracting gcloud archive to home directory"
 
-tar -xzf "$HOME/Downloads/${GCLOUD_FILENAME}" -C "$GCLOUD_DIR"
+if ! tar -xzf "$ARCHIVE" -C "$HOME"; then
+  echo "🛑  Could not extract $ARCHIVE. Delete it and run \"langston login\" again."
+  exit 1
+fi
 
-cd "${GCLOUD_DIR}" || exit
-./google-cloud-sdk/install.sh --install-python false --path-update true --command-completion true --bash-completion true --usage-reporting true --quiet
+# --path-update adds gcloud to the profile of the person's login shell, for
+# their own terminal use. The CLI's scripts find it through GCLOUD_SDK_BIN.
+"$HOME/google-cloud-sdk/install.sh" --install-python false --path-update true --command-completion true --bash-completion true --usage-reporting true --quiet || exit 1
 
-#Reload .zshrc file to get new configs added by google cloud
-. "$HOME/.zshrc"
+if ! use_installed_gcloud; then
+  echo "🛑  The Google Cloud CLI is missing from $GCLOUD_SDK_BIN after the install."
+  exit 1
+fi
 echo "Google Cloud CLI has been installed with version $(gcloud --version)"

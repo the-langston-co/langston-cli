@@ -8,6 +8,19 @@
 
 GOOGLE_ACCOUNT_DOMAIN='thelangstonco.com'
 
+# Where install-gcloud.sh puts the Google Cloud CLI.
+GCLOUD_SDK_BIN="$HOME/google-cloud-sdk/bin"
+
+# Puts that copy on this process's PATH when no gcloud is there already. The
+# CLI's installer adds itself to the profile of the person's login shell, which
+# a script cannot count on: the shell may be Bash, and Fetch has no terminal.
+use_installed_gcloud() {
+  command -v gcloud >/dev/null 2>&1 && return 0
+  [[ -x "$GCLOUD_SDK_BIN/gcloud" ]] || return 1
+  export PATH="$GCLOUD_SDK_BIN:$PATH"
+}
+use_installed_gcloud
+
 # The file gcloud writes on sign-in. GOOGLE_APPLICATION_CREDENTIALS overrides it.
 google_credentials_file() {
   print -r -- "${GOOGLE_APPLICATION_CREDENTIALS:-${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json}"
@@ -17,7 +30,7 @@ google_credentials_file() {
 # expires a sign-in when it wants the person to sign in again.
 # The file check comes first: without the file gcloud spends several seconds
 # looking for a cloud VM's credentials before it fails.
-# Without gcloud on the PATH only the file is checked.
+# With no gcloud to ask, only the file is checked.
 google_signed_in() {
   [[ -f "$(google_credentials_file)" ]] || return 1
   command -v gcloud >/dev/null 2>&1 || return 0

@@ -11,9 +11,11 @@ It needs macOS 12 or later and nothing else: `langston login` installs the Googl
 
 ## Install
 
+Clone the repo anywhere except `~/langston-cli`: that folder is the installed copy, not a checkout.
+
 ```shell
-git clone git@github.com:the-langston-co/langston-cli.git
-cd langston-cli
+git clone git@github.com:the-langston-co/langston-cli.git ~/src/langston-cli
+cd ~/src/langston-cli
 bin/langston install
 ```
 
@@ -29,6 +31,7 @@ Your access comes from your Google account's groups (`platform-developers@` for 
 ## Update
 
 ```shell
+cd ~/src/langston-cli
 git pull
 bin/langston install
 ```
@@ -52,7 +55,7 @@ langston db stop <ENV>
 ./release.sh vX.Y.Z
 ```
 
-Run it on an up-to-date `main` with a clean working tree. It writes the version to `resources/VERSION.txt`, commits, tags and pushes. Nothing is uploaded anywhere:
+Run it on an up-to-date `main` with a clean working tree. It writes the version to `resources/VERSION.txt`, commits, tags and pushes. If the push fails, run the same command again. Nothing is uploaded anywhere:
 
 - Developers get the change with `git pull`.
 - Fetch users get it in the next Fetch release. Fetch's build copies the CLI from the tag pinned in its build script (`analysis-gui`), so raise that pin and release Fetch.
