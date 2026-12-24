@@ -17,12 +17,7 @@ Available commands:
         start-stage - start the stage connection. This is an alias for "db start stage"
         stop <ENV> - stop the Auth Proxy service. ENV defaults to "prod"
         restart <ENV> [--login] - stop and start the Auth Proxy, renewing your Google sign-in first like start. Fixes a proxy that reports healthy but hangs or drops connections. Safe to run from several sessions at once.
-    fetch - commands related to Fetch App
-        install - Downloads & installs the latest version of fetch. Can be used for a fresh installation or upgrading to a new version. Aliases for this command: update, download
-        update - Downloads & installs the latest version of fetch. This is an alias for `install`.
-        download - Alias for both `install` and `update`.
     help - prints this list of commands
-    install - installs the command line tools
-    update - checks for available updates with option to upgrade to latest
-    download - forces an upgrade to the latest version. Will re-install even if versions match.
+    install - (alias: setup) copies this checkout into ~/langston-cli and adds it to your PATH. Run it from a clone of the repo, and again after "git pull".
+    update - prints the installed version and how to update
     version - (alias: -v, --version) prints the currently installed version of the commandline tools

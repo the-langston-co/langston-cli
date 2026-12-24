@@ -81,7 +81,7 @@ fi
 
 # Installs or upgrades the proxy when it is missing or older than required;
 # a no-op otherwise.
-zsh "$SCRIPT_DIR/install-mac.sh" || exit 1
+zsh "$SCRIPT_DIR/install.sh" || exit 1
 
 # Run cloud sql proxy in background. CRED_ARGS is empty when using the Google
 # sign-in, which cloud-sql-proxy finds on its own. Output goes to a log (not

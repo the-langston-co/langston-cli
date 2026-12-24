@@ -10,7 +10,7 @@
 # Postgres as the signed-in Google account. The read replica serves password
 # logins for the database tools only, so its proxy is left as it was.
 
-# The proxy version start.sh requires. install-mac.sh upgrades anything older.
+# The proxy version start.sh requires. install.sh upgrades anything older.
 # v2.26.0 brings --lazy-refresh: certificates are fetched on demand instead of
 # by a background timer, which stalls while a laptop sleeps and leaves the
 # proxy "ready" but serving an expired certificate ("tls: bad certificate").

@@ -1,137 +1,65 @@
-# Langston CLI Tools
-Command Line Interface for Langston employees
+# Langston CLI
 
-<!-- toc -->
+Signs a Langston employee's Mac in to Google and runs the Cloud SQL Auth Proxy, so tools on the laptop reach the stage and production databases as that person.
 
-- [Installation](#installation)
-- [Quickstart](#quickstart)
-- [Commands & Usage](#commands--usage)
-  * [Update the CLI](#update-the-cli)
-  * [Google Cloud SQL Auth Proxy](#google-cloud-sql-auth-proxy)
-    + [Install cloud-sql-proxy](#install-cloud-sql-proxy)
-    + [Start a connection to stage/prod](#start-a-connection-to-stageprod)
-    + [Check DB connection status](#check-db-connection-status)
-    + [Shut down a connection](#shut-down-a-connection)
-- [Developers](#developers)
-  * [Create a new release & upload files](#create-a-new-release--upload-files)
-  * [Release internals tools](#release-internals-tools)
-    + [Create a new release artifact](#create-a-new-release-artifact)
-    + [Extract the archive](#extract-the-archive)
-  * [Update the TOC in this README](#update-the-toc-in-this-readme)
+Two things use it:
 
-<!-- tocstop -->
+- **Fetch Desktop** carries a copy inside the app. People who only use Fetch install nothing from this repo.
+- **Developers** install it from a clone, for `langston db start`, the database MCP tools and the infra dashboard.
 
-# Installation
+It needs macOS 12 or later and Python 3, which Apple's Command Line Tools provide (any Mac with Xcode, Homebrew or git has them). `langston login` installs the Google Cloud CLI, and asks macOS to install the Command Line Tools first when they are missing. `langston db start` downloads `cloud-sql-proxy`.
 
-To install, visit the [Releases](https://github.com/the-langston-co/langston-cli/releases) page and on the latest release, download the `tar.gz` file and "extract" it on your computer. 
-Typically, this is done simply by double-clicking on the file you downloaded. Open the folder that was created (called `langston-cli-v1.x.x`) and `right-click` on the file named `install`. This should open up the Terminal. A warning may pop up asking you to confirm you want to run the file. Click Yes.
+## Install
 
-If everything goes well, you should see a message that says the installation was complete. 
-
-To double-check, you can run this command
+Clone the repo anywhere except `~/langston-cli`: that folder is the installed copy, not a checkout.
 
 ```shell
-# Verify the installation
-which langston
+git clone git@github.com:the-langston-co/langston-cli.git ~/src/langston-cli
+cd ~/src/langston-cli
+bin/langston install
 ```
 
-If you see a message that looks like `/Users/yourname/langston-cli/bin/langston`, then everything is set up correctly! 
-
-_Note: a new directory will be created in the "Home" directory on your computer called `langston-cli`_. 
-
-# Quickstart
-
-Once the cli is installed, run the following commands to install additional tools & authenticate.
-
-1. `langston login` - signs you in to Google in your browser. Use your `@thelangstonco.com` account. Your database and file access come from this sign-in; there is no password or key file to install. Run it again when a command says your sign-in has expired.
-2. `langston db install` - installs the necessary dependencies to run `cloud-sql-proxy` to connect to our cloud database(s). 
-3. `langston db start <ENV>` - Starts a new connections
-4. `langston db status all` - Check the status of all of your DB connections
-5. `langston db stop <ENV>` - Terminates a DB connection.
-
-
-# Commands & Usage
-
-## Update the CLI
-
-To check for updates and upgrade the cli, run the following command (available on version v1.2.1 and later)
+`install` copies `bin/` and `resources/` into `~/langston-cli` and adds `~/langston-cli/bin` to your PATH in `~/.zshrc` and `~/.bash_profile`. Open a new terminal window, then:
 
 ```shell
-langston update
+langston login      # once; opens the browser. Choose your @thelangstonco.com account.
+langston db start   # prod. Or: langston db start stage
 ```
 
-This will check the GitHub releases page and compare the latest version against the current CLI version. If the version is different, it will ask the user if they want to upgrade now. 
+Your access comes from your Google account's groups (`platform-developers@` for engineers, `fetch-users@` for Fetch). There is no password or key file to install.
 
-## Google Cloud SQL Auth Proxy
-
-### Install cloud-sql-proxy
+## Update
 
 ```shell
-# Install google auth proxy
-langston db install
+cd ~/src/langston-cli
+git pull
+bin/langston install
 ```
 
-### Start a connection to stage/prod
+## Commands
+
+`langston help` lists every command. The database ones:
 
 ```shell
-# ENV = stage|prod
-langston db start <ENV>
-```
-
-### Check DB connection status
-
-```shell
-# ENV = all|stage|prod
-langston db check <ENV>
-```
-
-### Shut down a connection
-
-Terminates a `cloud-sql-proxy` connection to a given environment. 
-
-```shell
-# ENV = stage|prod 
+langston db start <ENV>     # ENV = prod (default) | stage | analyst (the prod read replica)
+langston db check <ENV>     # ENV = prod | stage | prod-replica | all
+langston db restart <ENV>   # fixes a proxy that reports healthy but drops connections
 langston db stop <ENV>
 ```
 
-# Developers
+[bin/scripts/auth-proxy/README.md](bin/scripts/auth-proxy/README.md) explains how the proxy picks its credentials and what to do when it hangs.
 
-The following section is for developers
-
-## Release internals tools
-
-To create a new "Release" in GitHub with the bundled CLI code, simply run `./release.sh <NEW_VERSION>` from the root of this project where <NEW_VERSION> is in the format `vX.X.X`. 
-This command does the following :
-1. Authenticates the GitHub CLI using 1Password (note: this is configured to work on Neil's machine only at the moment using the ID of the vault entry that contains the GH Personal Access Token). Alternatively, this may be modified to take in a GH_TOKEN environment variable. 
-2. Validates the proposed version is in the correct format.
-3. Runs the `./bundle.sh` script that creates the langston cli archive in `dist/langston-cli-vX.X.X.tar.gz`. 
-4. Creates a new GH release using the GitHub commandline: `gh release create ...`. This also uploads the created archive. 
-
-### Create a new release artifact
-
-Run the `bundle.sh` command. Optionally provide the version as the first argument. This will update the version in the `resources/VERSION.txt` file as well as tag the commit in git.
+## Release
 
 ```shell
-# Bundle the code and update the version. Version is optional.
-./bundle.sh vX.X.X
+./release.sh vX.Y.Z
 ```
 
-The file will be created at `dist/langston-cli-${VERSION}.tar.gz`. Each time you run the above command, the contents of `dist/` will be emptied prior to the new archive being created.
+Run it on an up-to-date `main` with a clean working tree. It writes the version to `resources/VERSION.txt`, commits, tags and pushes. If the push fails, run the same command again. Nothing is uploaded anywhere:
 
-### Extract the archive 
+- Developers get the change with `git pull`.
+- Fetch users get it in the next Fetch release. Fetch's build copies the CLI from the tag pinned in its build script (`analysis-gui`), so raise that pin and release Fetch.
 
-Here's an example of extracting the archive from the command line. 
+## Fetch's Kandji item
 
-```shell
-# Unpack/extract the tarball into the langston-cli directory.
-# Run this command from the location that the tarball was downloaded
-mkdir -p langston-cli && tar -xzvf langston-cli.tar.gz -C langston-cli
-```
-
-## Update the TOC in this README
-
-Run the following command to automatically update the table of contents (TOC) of this README.md. Enter `y` when prompted to proceed with writing to file.
-
-```shell
-npx markdown-toc -i README.md 
-```
+`kandji/fetch/` holds what Fetch Desktop's Kandji Custom App uses: the audit script that keeps an installed Fetch at a minimum version, and the tool that uploads a Fetch DMG through the Kandji API (`kandji/fetch/upload`, which reads `KANDJI_API_TOKEN` from an untracked `.env`).
