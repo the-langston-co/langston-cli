@@ -7,7 +7,7 @@ Two things use it:
 - **Fetch Desktop** carries a copy inside the app. People who only use Fetch install nothing from this repo.
 - **Developers** install it from a clone, for `langston db start`, the database MCP tools and the infra dashboard.
 
-It needs macOS 12 or later and nothing else: `langston login` installs the Google Cloud CLI, and `langston db start` downloads `cloud-sql-proxy`.
+It needs macOS 12 or later and Python 3, which Apple's Command Line Tools provide (any Mac with Xcode, Homebrew or git has them). `langston login` installs the Google Cloud CLI, and asks macOS to install the Command Line Tools first when they are missing. `langston db start` downloads `cloud-sql-proxy`.
 
 ## Install
 

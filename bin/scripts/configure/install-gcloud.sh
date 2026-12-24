@@ -11,6 +11,21 @@ already_installed() {
 }
 already_installed && exit 0
 
+# gcloud runs on Python 3, and macOS has none of its own: /usr/bin/python3 only
+# works once Apple's Command Line Tools are installed. Without them, ask macOS
+# to offer that install rather than download a gcloud that cannot run.
+has_python3() {
+  local python
+  python=$(command -v python3) || return 1
+  [[ "$python" != /usr/bin/python3 ]] || xcode-select -p >/dev/null 2>&1
+}
+if ! has_python3; then
+  xcode-select --install >/dev/null 2>&1
+  echo "🛑  Google's sign-in tools need Apple's Command Line Tools, which this Mac does not have."
+  echo "    macOS has opened a window to install them. When it finishes, run \"langston login\" again."
+  exit 1
+fi
+
 # One install at a time. A sign-in that starts during another one's install
 # waits here, then finds the gcloud that install left. It is a kernel lock,
 # released when this process exits however it exits.
