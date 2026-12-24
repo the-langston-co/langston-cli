@@ -14,15 +14,25 @@ already_installed && exit 0
 # gcloud runs on Python 3, and macOS has none of its own: /usr/bin/python3 only
 # works once Apple's Command Line Tools are installed. Without them, ask macOS
 # to offer that install rather than download a gcloud that cannot run.
+# The check runs the interpreter gcloud will pick (CLOUDSDK_PYTHON, else
+# python3), except Apple's placeholder, which would only open its own prompt.
 has_python3() {
-  local python
-  python=$(command -v python3) || return 1
-  [[ "$python" != /usr/bin/python3 ]] || xcode-select -p >/dev/null 2>&1
+  local python=${CLOUDSDK_PYTHON:-$(command -v python3)}
+  [[ -n "$python" ]] || return 1
+  if [[ "$python" == /usr/bin/python3 ]] && ! xcode-select -p >/dev/null 2>&1; then
+    return 1
+  fi
+  "$python" -c '' >/dev/null 2>&1
 }
 if ! has_python3; then
-  xcode-select --install >/dev/null 2>&1
-  echo "🛑  Google's sign-in tools need Apple's Command Line Tools, which this Mac does not have."
-  echo "    macOS has opened a window to install them. When it finishes, run \"langston login\" again."
+  echo "🛑  Google's sign-in tools need Python 3, which comes with Apple's Command Line Tools."
+  if xcode-select --install >/dev/null 2>&1; then
+    echo "    macOS has opened a window to install them."
+    echo "    When it finishes, open Fetch again, or run \"langston login\"."
+  else
+    echo "    Run \"xcode-select --install\" in Terminal on this Mac."
+    echo "    When it finishes, open Fetch again, or run \"langston login\"."
+  fi
   exit 1
 fi
 
