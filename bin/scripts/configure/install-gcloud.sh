@@ -42,14 +42,23 @@ fi
 
 echo "Extracting gcloud archive to home directory"
 
-if ! tar -xzf "$ARCHIVE" -C "$HOME"; then
+# Extract beside the destination and move the finished folder into place, so an
+# extraction that stops halfway never leaves a gcloud that looks installed.
+rm -rf "$HOME"/.google-cloud-sdk.*(N)
+STAGING=$(mktemp -d "$HOME/.google-cloud-sdk.XXXXXX") || exit 1
+trap 'rm -rf "$STAGING"' EXIT
+if ! tar -xzf "$ARCHIVE" -C "$STAGING"; then
   echo "🛑  Could not extract $ARCHIVE. Delete it and run \"langston login\" again."
   exit 1
 fi
+# No gcloud runs from GCLOUD_SDK_DIR, or this script would have stopped above.
+# Anything there is what an unfinished install left behind.
+rm -rf "$GCLOUD_SDK_DIR"
+mv "$STAGING/google-cloud-sdk" "$GCLOUD_SDK_DIR" || exit 1
 
 # --path-update adds gcloud to the profile of the person's login shell, for
 # their own terminal use. The CLI's scripts find it through GCLOUD_SDK_BIN.
-"$HOME/google-cloud-sdk/install.sh" --install-python false --path-update true --command-completion true --bash-completion true --usage-reporting true --quiet || exit 1
+"$GCLOUD_SDK_DIR/install.sh" --install-python false --path-update true --command-completion true --bash-completion true --usage-reporting true --quiet || exit 1
 
 if ! use_installed_gcloud; then
   echo "🛑  The Google Cloud CLI is missing from $GCLOUD_SDK_BIN after the install."

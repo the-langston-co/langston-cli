@@ -9,7 +9,8 @@
 GOOGLE_ACCOUNT_DOMAIN='thelangstonco.com'
 
 # Where install-gcloud.sh puts the Google Cloud CLI.
-GCLOUD_SDK_BIN="$HOME/google-cloud-sdk/bin"
+GCLOUD_SDK_DIR="$HOME/google-cloud-sdk"
+GCLOUD_SDK_BIN="$GCLOUD_SDK_DIR/bin"
 
 # Puts that copy on this process's PATH when no gcloud is there already. The
 # CLI's installer adds itself to the profile of the person's login shell, which
