@@ -5,9 +5,33 @@
 SCRIPT_DIR=${0:A:h}
 source "$SCRIPT_DIR/google-auth.sh"
 
-if command -v gcloud >/dev/null 2>&1; then
+already_installed() {
+  use_installed_gcloud || return 1
   echo "✅  Google Cloud already installed"
-  exit 0
+}
+already_installed && exit 0
+
+# One install at a time. A sign-in that starts during another one's install
+# waits here, then finds the gcloud that install left. It is a kernel lock,
+# released when this process exits however it exits.
+zmodload zsh/system || exit 1
+LOCK_FILE="${TMPDIR:-/tmp}/langston-install-gcloud.lockfile"
+touch "$LOCK_FILE"
+if ! zsystem flock -t 0 "$LOCK_FILE" 2>/dev/null; then
+  echo "Waiting for another Google Cloud CLI install to finish..."
+  if ! zsystem flock -t 900 "$LOCK_FILE"; then
+    echo "🛑  Timed out waiting for another Google Cloud CLI install."
+    exit 1
+  fi
+fi
+already_installed && exit 0
+
+# This script only ever moves a complete SDK into place, so a folder with no
+# working gcloud is not its own. Leave it for the person to deal with.
+if [[ -e "$GCLOUD_SDK_DIR" ]]; then
+  echo "🛑  $GCLOUD_SDK_DIR exists but has no working gcloud in it."
+  echo "    Move or delete that folder, then run \"langston login\" again."
+  exit 1
 fi
 
 # Latest versions of GCLOUD can be found [here](https://cloud.google.com/sdk/docs/downloads-versioned-archives).
@@ -42,18 +66,14 @@ fi
 
 echo "Extracting gcloud archive to home directory"
 
-# Extract beside the destination and move the finished folder into place, so an
+# Extract into a temporary folder and move the finished SDK into place, so an
 # extraction that stops halfway never leaves a gcloud that looks installed.
-rm -rf "$HOME"/.google-cloud-sdk.*(N)
-STAGING=$(mktemp -d "$HOME/.google-cloud-sdk.XXXXXX") || exit 1
+STAGING=$(mktemp -d) || exit 1
 trap 'rm -rf "$STAGING"' EXIT
 if ! tar -xzf "$ARCHIVE" -C "$STAGING"; then
   echo "🛑  Could not extract $ARCHIVE. Delete it and run \"langston login\" again."
   exit 1
 fi
-# No gcloud runs from GCLOUD_SDK_DIR, or this script would have stopped above.
-# Anything there is what an unfinished install left behind.
-rm -rf "$GCLOUD_SDK_DIR"
 mv "$STAGING/google-cloud-sdk" "$GCLOUD_SDK_DIR" || exit 1
 
 # --path-update adds gcloud to the profile of the person's login shell, for
